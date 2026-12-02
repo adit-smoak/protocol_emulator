@@ -18,7 +18,7 @@ module scratch_register #(
 );
     localparam OP_JUMP = 3'b000, OP_OUT = 3'b011, OP_MOV = 3'b101, OP_SET = 3'b111;
 
-    localparam DST_X = 3'b001, DST_Y = 3'010;
+    localparam DST_X = 3'b001, DST_Y = 3'b010;
 
     localparam C_ALWAYS = 3'b000, C_NOTX = 3'b001, C_XDEC = 3'b010,
                C_NOTY   = 3'b011, C_YDEC = 3'b100, C_XNEY = 3'b101,
@@ -28,8 +28,8 @@ module scratch_register #(
     wire [2:0] field  = instr[7:5];     // JMP: condition / SET,OUT,MOV: destination
     wire [4:0] imm5   = instr[4:0];     // SET data
 
-    wire x_zero = (x == {W{1'b0}});
-    wire y_zero = (y == {W{1'b0}});
+    wire x_zero = (x == {WIDTH{1'b0}});
+    wire y_zero = (y == {WIDTH{1'b0}});
     wire x_ne_y = (x != y);
 
     always @(*) begin
@@ -40,8 +40,8 @@ module scratch_register #(
             C_NOTY: jump_condn = y_zero;
             C_YDEC: jump_condn = ~y_zero;
             C_XNEY: jump_condn = x_ne_y;
-            C_PIN: jump_condn: jmp_pin;
-            default: jump_condn: osr_not_empty;
+            C_PIN: jump_condn = jmp_pin;
+            default: jump_condn = osr_not_empty;
         endcase
     end
 
@@ -60,17 +60,17 @@ module scratch_register #(
                     y_dec = (field == C_YDEC);
                 end
                 OP_SET: begin
-                    wdata = {{(WIDTH-5){1'b0}}, imm5};
+                    wr_data = {{(WIDTH-5){1'b0}}, imm5};
                     x_wr_en  = (field == DST_X);
                     y_wr_en  = (field == DST_Y);
                 end
                 OP_OUT: begin
-                    wdata = out_data;
+                    wr_data = out_data;
                     x_wr_en  = (field == DST_X);
                     y_wr_en  = (field == DST_Y);
                 end
                 OP_MOV: begin
-                    wdata = mov_data;
+                    wr_data = mov_data;
                     x_wr_en  = (field == DST_X);
                     y_wr_en  = (field == DST_Y);
                 end
@@ -81,16 +81,16 @@ module scratch_register #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            x <= {W{1'b0}};
-            y <= {W{1'b0}};
+            x <= {WIDTH{1'b0}};
+            y <= {WIDTH{1'b0}};
         end else begin
             if (x_wr_en)
-                x <= wdata;
+                x <= wr_data;
             else if (x_dec) 
                 x <= x - 1'b1;
             
             if (y_wr_en)       
-                y <= wdata;
+                y <= wr_data;
             else if (y_dec) 
                 y <= y - 1'b1;
         end
