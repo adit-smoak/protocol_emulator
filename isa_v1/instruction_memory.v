@@ -2,7 +2,7 @@
 // instruction_memory.v  --  32 x 16-bit instruction memory for a mini-PIO
 //
 //   * 1 synchronous write port  (driven by the program loader / host)
-//   * NUM_RD asynchronous read ports (one per state machine)
+//   * NUM_READ_PORTS asynchronous read ports (one per state machine)
 //
 // "Shared" means: one storage array, one write port, and a separate
 // read mux per state machine. With a flip-flop array, an extra read port
@@ -33,7 +33,7 @@ module instruction_memory #(
 
     // write port
     input wire wr_en,
-    input wire [AW-1:0] wr_addr,
+    input wire [ADDR_WIDTH-1:0] wr_addr,
     input wire [WIDTH-1:0] wr_data,
 
     // read port
@@ -51,8 +51,8 @@ module instruction_memory #(
 
     genvar i;
     generate
-        for (i = 0; i < NUM_RD; i = i + 1) begin: g_rd
-            assign rd_data[i * WIDTH +: WIDTH] = mem[rd_addr[i * AW +: AW]];
+        for (i = 0; i < NUM_READ_PORTS; i = i + 1) begin: g_rd
+            assign rd_data[i * WIDTH +: WIDTH] = mem[rd_addr[i * ADDR_WIDTH +: ADDR_WIDTH]];
         end
     endgenerate
 

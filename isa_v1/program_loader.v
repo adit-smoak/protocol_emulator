@@ -57,10 +57,10 @@ module program_loader #(parameter ADDR_WIDTH = 5) (
             if(!active) begin
                 bit_cnt <= 3'd0;
                 state <= S_CMD;
-                cmd = 8'h00;
+                cmd <= 8'h00;
             end else if (sclk_rise) begin
                 bit_cnt <= bit_cnt + 1'b1;
-                ig (bit_cnt == 3'd7) begin
+                if (bit_cnt == 3'd7) begin
                     case (state)
                         S_CMD: begin cmd <= rx_byte; state <= S_ADDR; end
                         S_ADDR: state <= S_HI;
@@ -68,7 +68,7 @@ module program_loader #(parameter ADDR_WIDTH = 5) (
                         S_LO: begin
                             imem_wr_en <= (cmd == CMD_IMEM);
                             cfg_wr_en <= (cmd == CMD_CFG);
-                            state <= S_HI
+                            state <= S_HI;
                         end
                     endcase
                 end

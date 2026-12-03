@@ -23,7 +23,7 @@ module clock_divider #(
     reg [INT_W - 1: 0] cnt;         // holds the number of cycles left in the current period - 1
     reg [FRAC_W - 1: 0] acc;        // decides whether next period is 1 cycle longer
 
-    wire [FRAC_W: 0] acc_sum = {1'b0, acc} + {1'b0, div_frac}
+    wire [FRAC_W: 0] acc_sum = {1'b0, acc} + {1'b0, div_frac};
     wire carry = acc_sum[FRAC_W];
 
     wire [INT_W - 1: 0] reload = div_int - 1'b1 + carry;
