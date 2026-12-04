@@ -11,11 +11,19 @@ module instruction_decoder (
     output wire is_set,
     output wire is_jmp,
     output wire is_wait,
+    output wire is_mov,
     output reg x_wr_en,
     output reg y_wr_en,
+    output reg pins_wr_en,
+    output reg pc_wr_en,
+    output reg isr_wr_en,
+    output reg osr_wr_en,
+    output reg exec_wr_en,
+    output reg [1:0] mov_op,
+    output reg [2:0] mov_src,
     output reg x_dec,
     output reg y_dec,
-    output wire [2:0] jmp_field,
+    output wire [2:0] field,
     output wire [4:0] imm5,
     output reg [1:0] wr_sel,
     output wire legal
@@ -23,10 +31,11 @@ module instruction_decoder (
     localparam OP_JUMP = 3'b000, OP_OUT = 3'b011, OP_MOV = 3'b101, OP_SET = 3'b111;
     localparam WR_DATA_IMM = 2'b00, WR_DATA_OUT = 2'b01, WR_DATA_MOV = 2'b10;
     localparam C_XDEC = 3'b010, C_YDEC = 3'b100;   
-    localparam DST_X  = 3'b001, DST_Y  = 3'b010;  
+    localparam DST_PINS = 3'b000, DST_X = 3'b001, DST_Y = 3'b010, DST_EXEC = 3'b100,
+               DST_PC = 3'b101, DST_ISR = 3'b110, DST_OSR = 3'b111;  
 
     assign instruction_sideset = sideset_cnt != 0 ? (sideset_opt ? instruction[12] : 1'b1) : 1'b0;
-    assign jmp_field  = instruction[7:5];             // JMP: condition / SET,OUT,MOV: destination
+    assign field  = instruction[7:5];             // JMP: condition / SET,OUT,MOV: destination
     assign imm5 = instruction[4:0];                   // SET data
 
     wire [2:0] opcode = instruction[15:13];
@@ -64,38 +73,54 @@ module instruction_decoder (
     always @(*) begin
         x_wr_en = 1'b0;
         y_wr_en = 1'b0;
+        pins_wr_en = 1'b0;
+        pc_wr_en = 1'b0;
+        isr_wr_en = 1'b0;
+        osr_wr_en = 1'b0;
+        exec_wr_en = 1'b0;
         x_dec = 1'b0;
         y_dec = 1'b0;
         wr_sel = 2'b11;
+        mov_op = 2'b00;
+        mov_src = 3'd0;
 
         case (opcode)
             OP_JUMP: begin
-                x_dec = (jmp_field == C_XDEC);
-                y_dec = (jmp_field == C_YDEC);
+                x_dec = (field == C_XDEC);
+                y_dec = (field == C_YDEC);
             end
             OP_SET: begin
                 wr_sel = WR_DATA_IMM;
-                x_wr_en = (jmp_field == DST_X);
-                y_wr_en = (jmp_field == DST_Y);
+                x_wr_en = (field == DST_X);
+                y_wr_en = (field == DST_Y);
             end
             OP_OUT: begin
                 wr_sel = WR_DATA_OUT;
-                x_wr_en = (jmp_field == DST_X);
-                y_wr_en = (jmp_field == DST_Y);
+                x_wr_en = (field == DST_X);
+                y_wr_en = (field == DST_Y);
             end
             OP_MOV: begin
                 wr_sel = WR_DATA_MOV;
-                x_wr_en = (jmp_field == DST_X);
-                y_wr_en = (jmp_field == DST_Y);
+                x_wr_en = (field == DST_X);
+                y_wr_en = (field == DST_Y);
+                pins_wr_en = (field == DST_PINS);
+                pc_wr_en = (field == DST_PC);
+                isr_wr_en = (field == DST_ISR);
+                osr_wr_en = (field == DST_OSR);
+                exec_wr_en = (field == DST_EXEC);
+                mov_op = instruction[4:3];
+                mov_src = instruction[2:0];
             end
         endcase
     end
 
     assign is_jmp = (opcode == 3'd0);
     assign is_wait = (opcode == 3'd1);
+    assign is_mov = (opcode == 3'd5);
     assign is_set = (opcode == 3'd7);
 
     assign legal = (is_set && (instruction[7:5] == 3'd0 || instruction[7:5] == 3'd1 || instruction[7:5] == 3'd2 || instruction[7:5] == 3'd4)) || 
                    (is_wait && instruction[6:5] != 2'd3) ||
+                   (is_mov && instruction[7:5] != 3'd3 && instruction[4:3] != 2'd3 && instruction[2:0] != 3'd4) ||
                    (is_jmp);
 endmodule

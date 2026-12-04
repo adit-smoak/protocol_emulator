@@ -63,10 +63,10 @@ module scratch_register #(
             x <= {WIDTH{1'b0}};
             y <= {WIDTH{1'b0}};
         end else begin
-            if (x_wr_en)    x <= wr_data;
+            if (x_wr_en) x <= wr_data;
             else if (x_dec) x <= x - 1'b1;
 
-            if (y_wr_en)    y <= wr_data;
+            if (y_wr_en) y <= wr_data;
             else if (y_dec) y <= y - 1'b1;
         end
     end
