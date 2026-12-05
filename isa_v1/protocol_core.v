@@ -3,7 +3,7 @@
 
 module protocol_core(
     input wire clk,
-    input wire rst
+    input wire rst_n
 );
     
 endmodule
