@@ -8,12 +8,16 @@ module instruction_decoder (
     output wire instruction_sideset,
     output reg [4: 0] delay,
     output reg [4: 0] sideset,
-    output wire is_set,
     output wire is_jmp,
     output wire is_wait,
     output wire is_in,
     output wire is_out,
+    output wire is_push,
+    output reg if_fullempty_cond,
+    output wire is_pull,
+    output reg block,
     output wire is_mov,
+    output wire is_set,
     output reg x_wr_en,
     output reg y_wr_en,
     output reg outgrp_pins_wr_en,
@@ -36,7 +40,7 @@ module instruction_decoder (
     output reg [5:0] shift_cnt,
     output wire legal
 );
-    localparam OP_JUMP = 3'b000, OP_IN = 3'b010, OP_OUT = 3'b011, OP_MOV = 3'b101, OP_SET = 3'b111;
+    localparam OP_JUMP = 3'b000, OP_IN = 3'b010, OP_OUT = 3'b011, OP_PUSHPULL = 3'b100, OP_MOV = 3'b101, OP_SET = 3'b111;
     localparam WR_DATA_IMM = 2'b00, WR_DATA_OUT = 2'b01, WR_DATA_MOV = 2'b10;
     localparam C_XDEC = 3'b010, C_YDEC = 3'b100;   
     localparam DST_PINS = 3'b000, DST_X = 3'b001, DST_Y = 3'b010, MOV_DST_EXEC = 3'b100,
@@ -92,6 +96,8 @@ module instruction_decoder (
         setgrp_pindirs_wr_en = 1'b0;
         isr_shift_en = 1'b0;
         osr_shift_en = 1'b0;
+        if_fullempty_cond = 1'b0;
+        block = 1'b0;
         x_dec = 1'b0;
         y_dec = 1'b0;
         wr_sel = 2'b11;
@@ -128,6 +134,10 @@ module instruction_decoder (
                 osr_shift_en = 1;
                 shift_cnt = (instruction[4:0] == 5'd0) ? 6'd32 : instruction[4:0];
             end
+            OP_PUSHPULL: begin
+                if_fullempty_cond = instruction[6];
+                block = instruction[5];
+            end
             OP_MOV: begin
                 wr_sel = WR_DATA_MOV;
                 x_wr_en = (field == DST_X);
@@ -147,13 +157,18 @@ module instruction_decoder (
     assign is_wait = (opcode == 3'd1);
     assign is_in = (opcode == 3'd2);
     assign is_out = (opcode == 3'd3);
+    assign is_push = (opcode == 3'd4 & instruction[7] == 1'b0);
+    assign is_pull = (opcode == 3'd4 & instruction[7] == 1'b1);
     assign is_mov = (opcode == 3'd5);
     assign is_set = (opcode == 3'd7);
 
-    assign legal = (is_set && (instruction[7:5] == 3'd0 || instruction[7:5] == 3'd1 || instruction[7:5] == 3'd2 || instruction[7:5] == 3'd4)) || 
-                   (is_wait && instruction[6:5] != 2'd3) ||
+    assign legal = (is_wait && instruction[6:5] != 2'd3) ||
                    (is_in && instruction[7:5] != 3'd4 && instruction[7:5] != 3'd5) ||
                    (is_out) ||
+                   (is_push && instruction[4:0] == 5'd0) ||
+                   (is_pull && instruction[4:0] == 5'd0) ||
                    (is_mov && instruction[7:5] != 3'd3 && instruction[4:3] != 2'd3 && instruction[2:0] != 3'd4) ||
-                   (is_jmp);
+                   (is_jmp) ||
+                   (is_set && (instruction[7:5] == 3'd0 || instruction[7:5] == 3'd1 || instruction[7:5] == 3'd2 || instruction[7:5] == 3'd4));
+                   
 endmodule
