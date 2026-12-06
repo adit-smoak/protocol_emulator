@@ -20,6 +20,7 @@ module instruction_decoder (
     output reg setgrp_pins_wr_en,
     output reg setgrp_pindirs_wr_en,
     output reg outgrp_pindirs_wr_en,
+    output reg isr_shift_en,
     output reg osr_shift_en,
     output reg pc_wr_en,
     output reg isr_wr_en,
@@ -89,6 +90,7 @@ module instruction_decoder (
         exec_wr_en = 1'b0;
         outgrp_pindirs_wr_en = 1'b0;
         setgrp_pindirs_wr_en = 1'b0;
+        isr_shift_en = 1'b0;
         osr_shift_en = 1'b0;
         x_dec = 1'b0;
         y_dec = 1'b0;
@@ -103,12 +105,9 @@ module instruction_decoder (
                 y_dec = (field == C_YDEC);
             end
             OP_IN: begin
-                x_dec = (field == C_XDEC);
-                y_dec = (field == C_YDEC);
-                isr_wr_en = (field == DST_ISR);
-                osr_wr_en = (field == DST_OSR);
+                isr_shift_en = 1'b1;
                 shift_cnt = (instruction[4:0] == 5'd0) ? 6'd32 : instruction[4:0];
-                mov_src = 2'd0;
+                mov_src = field;
             end
             OP_SET: begin
                 wr_sel = WR_DATA_IMM;
