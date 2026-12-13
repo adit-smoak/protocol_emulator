@@ -1,3 +1,6 @@
+`timescale 1ns/1ps
+`default_nettype none
+
 module fifo #(
     parameter WIDTH = 32,
     parameter DEPTH = 4                                  // must be a power of 2 and >= 2
@@ -55,3 +58,4 @@ module fifo #(
     assign underflow = (rd_en && empty);
 
 endmodule
+`default_nettype wire

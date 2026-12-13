@@ -107,6 +107,7 @@ module instruction_decoder (
 
         case (opcode)
             OP_JUMP: begin
+                wr_sel = WR_DATA_IMM;
                 x_dec = (field == C_XDEC);
                 y_dec = (field == C_YDEC);
             end

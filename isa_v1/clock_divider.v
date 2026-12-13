@@ -5,6 +5,7 @@
 // SMs speed is set by this clock
 // 
 
+`timescale 1ns/1ps
 `default_nettype none
 
 module clock_divider #(
@@ -41,7 +42,7 @@ module clock_divider #(
             cnt <= reload;
             acc <= acc_sum[FRAC_W - 1: 0];
         end else begin
-            cnt <= cnt - 1'b0;
+            cnt <= cnt - 1'b1;
         end
     end
 

@@ -1,3 +1,6 @@
+`timescale 1ns/1ps
+`default_nettype none
+
 module program_loader #(parameter ADDR_WIDTH = 5) (
     input wire clk,
     input wire rst_n,
