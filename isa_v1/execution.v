@@ -12,8 +12,22 @@ module execution #(
     input wire block,
     input wire if_fullempty_cond,
 
+    input wire x_dec_in,
+    input wire y_dec_in,
+    input wire x_wr_en_in,
+    input wire y_wr_en_in,
+
     input wire push_due,
     input wire osr_not_empty,
+    input wire osr_wr_en,
+    input wire isr_wr_en,
+    input wire isr_shift_ena,
+    input wire osr_shift_ena,
+    input wire exec_wr_ena,
+    input wire outgrp_pins_wr_ena,
+    input wire setgrp_pins_wr_ena,
+    input wire setgrp_pindirs_wr_ena,
+    input wire outgrp_pindirs_wr_ena,
 
     input wire rx_full,
     input wire tx_empty,
@@ -24,8 +38,21 @@ module execution #(
     output wire rx_lost,
     output wire tx_rd_en,
     output wire osr_load_en,
-    output wire osr_load_from_x 
+    output wire [1:0] osr_load_src,
+    output wire x_dec,
+    output wire y_dec,
+    output wire x_wr_en,
+    output wire y_wr_en,
+    output wire isr_load_en,
+    output wire isr_shift_en,
+    output wire osr_shift_en,
+    output wire exec_wr_en,
+    output wire outgrp_pins_wr_en,
+    output wire setgrp_pins_wr_en,
+    output wire setgrp_pindirs_wr_en,
+    output wire outgrp_pindirs_wr_en
 );
+    `include "pio_defs.vh"
 
     wire push_skip = if_fullempty_cond & ~push_due;
     wire push_real = is_push & ~push_skip;
@@ -43,8 +70,22 @@ module execution #(
     assign rx_lost = advance & push_real & rx_full;
 
     assign tx_rd_en = advance & pull_real & ~tx_empty;
-    assign osr_load_en = advance & pull_real;
-    assign osr_load_from_x = tx_empty;
+    assign osr_load_en = advance & (pull_real | osr_wr_en);
+    assign osr_load_src = osr_wr_en ? OSR_MOV : (tx_empty ? OSR_X : OSR_FIFO);
+
+    assign x_dec = advance & x_dec_in;
+    assign y_dec = advance & y_dec_in;
+    assign x_wr_en = advance & x_wr_en_in;
+    assign y_wr_en = advance & y_wr_en_in;
+
+    assign isr_load_en = advance & isr_wr_en;
+    assign isr_shift_en = advance & isr_shift_ena;
+    assign osr_shift_en = advance & osr_shift_ena;
+    assign exec_wr_en = advance & exec_wr_ena;
+    assign outgrp_pins_wr_en = advance & outgrp_pins_wr_ena;
+    assign setgrp_pins_wr_en = advance & setgrp_pins_wr_ena;
+    assign outgrp_pindirs_wr_en = advance & outgrp_pindirs_wr_ena;
+    assign setgrp_pindirs_wr_en = advance & setgrp_pindirs_wr_ena;
 
 endmodule
 `default_nettype wire

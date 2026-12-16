@@ -28,7 +28,7 @@ module scratch_register #(
                C_NOTY   = 3'b011, C_YDEC = 3'b100, C_XNEY = 3'b101,
                C_PIN    = 3'b110, C_OSRE = 3'b111;
                
-    localparam WR_DATA_IMM = 2'b00, WR_DATA_OUT = 2'b01, WR_DATA_MOV = 2'b10;
+    `include "pio_defs.vh"
                
     wire x_zero = (x == {WIDTH{1'b0}});
     wire y_zero = (y == {WIDTH{1'b0}});

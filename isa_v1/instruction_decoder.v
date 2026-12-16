@@ -5,6 +5,7 @@ module instruction_decoder (
     input wire [15:0] instruction,
     input wire [2:0] sideset_cnt,
     input wire sideset_opt,
+    
     output wire instruction_sideset,
     output reg [4: 0] delay,
     output reg [4: 0] sideset,
@@ -41,7 +42,7 @@ module instruction_decoder (
     output wire legal
 );
     localparam OP_JUMP = 3'b000, OP_IN = 3'b010, OP_OUT = 3'b011, OP_PUSHPULL = 3'b100, OP_MOV = 3'b101, OP_SET = 3'b111;
-    localparam WR_DATA_IMM = 2'b00, WR_DATA_OUT = 2'b01, WR_DATA_MOV = 2'b10;
+    `include "pio_defs.vh"
     localparam C_XDEC = 3'b010, C_YDEC = 3'b100;   
     localparam DST_PINS = 3'b000, DST_X = 3'b001, DST_Y = 3'b010, MOV_DST_EXEC = 3'b100,
                OUT_DST_EXEC = 3'b111, DST_PC = 3'b101, DST_ISR = 3'b110, DST_OSR = 3'b111,
