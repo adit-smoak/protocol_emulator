@@ -29,6 +29,8 @@ module execution #(
     input wire setgrp_pindirs_wr_ena,
     input wire outgrp_pindirs_wr_ena,
 
+    input wire irq_stall,                   // from irq_flags: IRQ WAIT / WAIT IRQ not satisfied
+
     input wire rx_full,
     input wire tx_empty,
 
@@ -62,7 +64,7 @@ module execution #(
     wire pull_real = is_pull & ~pull_skip;
     wire pull_stall = pull_real & tx_empty & block;
 
-    wire stall = push_stall | pull_stall;
+    wire stall = push_stall | pull_stall | irq_stall;
     assign advance = tick & ~delay_active & ~stall;
 
     assign rx_wr_en = advance & push_real & ~rx_full;
