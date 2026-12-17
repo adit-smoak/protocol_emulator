@@ -38,7 +38,7 @@ module instruction_memory #(
 
     // read port
     input  wire [NUM_READ_PORTS * ADDR_WIDTH - 1 : 0]  rd_addr,
-    output wire  [NUM_READ_PORTS * WIDTH - 1 : 0] rd_data
+    output wire [NUM_READ_PORTS * WIDTH - 1 : 0] rd_data
 );
 
     reg [WIDTH-1:0] mem [0:DEPTH-1];         // storage: DEPTH * WIDTH = 512 f/f
