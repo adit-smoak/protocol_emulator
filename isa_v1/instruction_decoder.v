@@ -18,6 +18,7 @@ module instruction_decoder (
     output wire is_pull,
     output reg block,
     output wire is_mov,
+    output wire is_irq,
     output wire is_set,
     output reg x_wr_en,
     output reg y_wr_en,
@@ -163,8 +164,11 @@ module instruction_decoder (
     assign is_pull = (opcode == 3'd4 & instruction[7] == 1'b1);
     assign is_mov = (opcode == 3'd5);
     assign is_set = (opcode == 3'd7);
+    assign is_irq = (opcode == 3'd6);        // IRQ set / wait / clear, executed by irq_flags
 
-    assign legal = (is_wait && instruction[6:5] != 2'd3) ||
+    // IRQ index: bit 4 = REL, bit 3 must be 0, bits 2:0 = flag (0..7); IRQ bit 7 must be 0
+    assign legal = (is_wait && instruction[6:5] != 2'd3 && !(instruction[6:5] == 2'd2 && instruction[3])) ||
+                   (is_irq && !instruction[7] && !instruction[3]) ||
                    (is_in && instruction[7:5] != 3'd4 && instruction[7:5] != 3'd5) ||
                    (is_out) ||
                    (is_push && instruction[4:0] == 5'd0) ||
