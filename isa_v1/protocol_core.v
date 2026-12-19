@@ -19,6 +19,9 @@ module protocol_core #(
     input wire [4:0] push_thresh,
     input wire [4:0] pull_thresh,
 
+    input wire status_sel,
+    input wire [3:0] status_n,
+
     input wire imem_wr_en,
     input wire [ADDR_WIDTH-1:0] imem_wr_addr,
     input wire [15:0] imem_wr_data,
@@ -47,9 +50,10 @@ module protocol_core #(
 
     // internal wires
     wire tick, advance;
-    wire delay_active = 1'b0;              // TODO: delay counter
+    wire delay_active;
     wire [ADDR_WIDTH-1:0] pc;
     wire [15:0] instruction;
+    wire [2:0] rx_level, tx_level;
 
     // decoder outputs (raw)
     wire dec_sideset_en;
@@ -84,6 +88,14 @@ module protocol_core #(
         .en(sm_en), .restart(1'b0),
         .div_int(clkdiv_int), .div_frac(clkdiv_frac),
         .tick(tick)
+    );
+
+    // DELAY
+    delay_counter u_delay (
+        .clk(clk), .rst_n(rst_n),
+        .tick(tick), .advance(advance),
+        .delay_time(dec_delay),
+        .delay_active(delay_active)
     );
 
     // FETCH
@@ -146,10 +158,12 @@ module protocol_core #(
     );
 
     // MOV SOURCE
+    wire [31:0] status_source = status_sel ? (rx_level >= status_n ? {32{1'b0}} : {32{1'b1}}) : (tx_level >= status_n ? {32{1'b0}} : {32{1'b1}});
+
     mov_source u_movsrc (
         .operation(mov_op), .source(mov_src),
         .src_pins(pins_in), .src_x(x), .src_y(y),
-        .src_status(32'd0),                               // TODO: MOV STATUS
+        .src_status(status_source),
         .src_isr(isr), .src_osr(osr),
         .mov_data(mov_data)
     );
@@ -192,7 +206,7 @@ module protocol_core #(
         .wr_en(tx_wr_en), .wr_data(tx_wr_data),
         .rd_en(tx_rd_en), .flush(1'b0),
         .rd_data(tx_rd_data), .full(tx_full), .empty(tx_empty),
-        .level(), .overflow(), .underflow()
+        .level(tx_level), .overflow(), .underflow()
     );
 
     fifo #(.WIDTH(32), .DEPTH(4)) u_rx_fifo (       // SM writes (PUSH), host reads
@@ -200,7 +214,7 @@ module protocol_core #(
         .wr_en(rx_wr_en), .wr_data(isr),
         .rd_en(rx_rd_en), .flush(1'b0),
         .rd_data(rx_rd_data), .full(rx_full), .empty(rx_empty),
-        .level(), .overflow(), .underflow()
+        .level(rx_level), .overflow(), .underflow()
     );
 
     // PC
@@ -223,9 +237,8 @@ module protocol_core #(
     // uses tick, not advance. It must not fire during delay cycles, though.
     assign sideset_en = tick & ~delay_active & dec_sideset_en;
 
-    // TODO: WAIT (is_wait), delay counter (dec_delay), EXEC (exec_wr_en)
-    wire _unused = &{1'b0, is_wait, is_in, is_out, is_mov, is_set, dec_delay, legal, exec_wr_en};
-
+    // TODO: WAIT (is_wait), EXEC (exec_wr_en)
+    wire _unused = &{1'b0, is_wait, is_in, is_out, is_mov, is_set, legal, exec_wr_en};
 
     
 endmodule
