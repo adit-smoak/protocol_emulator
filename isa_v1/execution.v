@@ -6,6 +6,9 @@ module execution #(
 ) (
     input wire tick,
     input wire delay_active,                // not built yet
+
+    input wire is_wait,
+    input wire wait_condn_met,
     
     input wire is_push,
     input wire is_pull,
@@ -62,7 +65,7 @@ module execution #(
     wire pull_real = is_pull & ~pull_skip;
     wire pull_stall = pull_real & tx_empty & block;
 
-    wire stall = push_stall | pull_stall;
+    wire stall = push_stall | pull_stall | (is_wait & !wait_condn_met);
     assign advance = tick & ~delay_active & ~stall;
 
     assign rx_wr_en = advance & push_real & ~rx_full;

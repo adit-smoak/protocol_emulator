@@ -7,6 +7,7 @@ module protocol_core #(
     input wire clk,
     input wire rst_n,
 
+    // configuration
     input wire sm_en,
     input wire [15:0] clkdiv_int,
     input wire [7:0] clkdiv_frac,
@@ -22,6 +23,7 @@ module protocol_core #(
     input wire status_sel,
     input wire [3:0] status_n,
 
+    // instruction memory write port (from program_loader) 
     input wire imem_wr_en,
     input wire [ADDR_WIDTH-1:0] imem_wr_addr,
     input wire [15:0] imem_wr_data,
@@ -36,6 +38,7 @@ module protocol_core #(
 
     // ---- pins (a pin-mapping block applies bases/counts later) ----
     input wire [31:0] pins_in,
+    input wire [4:0] in_base,
     input wire jmp_pin,
     output wire out_pins_wr_en,
     output wire out_pindirs_wr_en,
@@ -54,6 +57,7 @@ module protocol_core #(
     wire [ADDR_WIDTH-1:0] pc;
     wire [15:0] instruction;
     wire [2:0] rx_level, tx_level;
+    reg wait_condn_met;
 
     // decoder outputs (raw)
     wire dec_sideset_en;
@@ -126,6 +130,7 @@ module protocol_core #(
     // EXECUTION 
     execution u_exec (
         .tick(tick), .delay_active(delay_active),
+        .is_wait(is_wait), .wait_condn_met(wait_condn_met),
         .is_push(is_push), .is_pull(is_pull),
         .block(dec_block), .if_fullempty_cond(dec_if_fullempty),
         .x_dec_in(dec_x_dec), .y_dec_in(dec_y_dec),
@@ -229,6 +234,15 @@ module protocol_core #(
         .pc(pc)
     );
 
+    always @(*) begin
+        case (field[1:0])
+            2'd0: wait_condn_met = field[2] == pins_in[imm5];
+            2'd1: wait_condn_met = field[2] == pins_in[in_base + imm5];
+            2'd2: wait_condn_met = 1;                                      // TODO: from irq module
+            default: wait_condn_met = 1;
+        endcase
+    end
+
     // ======================= pins =======================
     assign out_pins_data = (wr_sel == WR_DATA_MOV) ? mov_data : out_data;
     assign set_pins_data = imm5;
@@ -237,8 +251,8 @@ module protocol_core #(
     // uses tick, not advance. It must not fire during delay cycles, though.
     assign sideset_en = tick & ~delay_active & dec_sideset_en;
 
-    // TODO: WAIT (is_wait), EXEC (exec_wr_en)
-    wire _unused = &{1'b0, is_wait, is_in, is_out, is_mov, is_set, legal, exec_wr_en};
+    // TODO: WAIT IRQ source (needs irq module), EXEC (exec_wr_en)
+    wire _unused = &{1'b0, is_in, is_out, is_mov, is_set, legal, exec_wr_en};
 
     
 endmodule
